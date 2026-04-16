@@ -83,6 +83,11 @@ export interface InstanceState {
   pending_videos: string[];
   connections: Connections;
   download_active: boolean;
+  download_progress: {
+    expected: number;
+    actual: number;
+    partial: boolean;
+  } | null;
   can_skip: boolean;
   can_trigger_rotation: boolean;
   prepared_rotations: PreparedRotation[];

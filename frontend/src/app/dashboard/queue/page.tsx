@@ -20,6 +20,8 @@ import {
   Download,
   RefreshCw,
   Check,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import {
   Tooltip,
@@ -109,6 +111,7 @@ export default function QueuePage() {
   const queue = state?.queue ?? [];
   const pendingVideos = state?.pending_videos ?? [];
   const downloadActive = state?.download_active ?? false;
+  const downloadProgress = state?.download_progress ?? null;
   const canSkip = state?.can_skip ?? false;
   const canTriggerRotation = state?.can_trigger_rotation ?? false;
 
@@ -176,6 +179,10 @@ export default function QueuePage() {
     sendCommand("trigger_rotation");
     startCooldown();
   }, [sendCommand, startCooldown]);
+
+  const handleRetryDownload = useCallback(() => {
+    sendCommand("retry_downloads");
+  }, [sendCommand]);
 
   // Find the index of the currently playing video in the queue
   const currentIndex = currentVideo
@@ -387,16 +394,52 @@ export default function QueuePage() {
                   Video Files in Next Rotation
                 </CardTitle>
                 <CardDescription>
-                  {pendingVideos.length} video{pendingVideos.length !== 1 ? "s" : ""}{" "}
-                  {downloadActive ? "downloading..." : "in the pending folder"}
+                  {downloadProgress && downloadProgress.expected > 0 ? (
+                    <>
+                      {pendingVideos.length}/{downloadProgress.expected} video{downloadProgress.expected !== 1 ? "s" : ""}{" "}
+                      {downloadActive ? "downloading..." : downloadProgress.partial ? "downloaded (partial)" : "downloaded"}
+                    </>
+                  ) : (
+                    <>
+                      {pendingVideos.length} video{pendingVideos.length !== 1 ? "s" : ""}{" "}
+                      {downloadActive ? "downloading..." : "in the pending folder"}
+                    </>
+                  )}
                 </CardDescription>
               </div>
-              {downloadActive && (
-                <Loader2 className="h-4 w-4 animate-spin text-blue-500 flex-shrink-0" />
-              )}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {downloadActive && (
+                  <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                )}
+                {downloadProgress?.partial && !downloadActive && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <AlertTriangle className="h-4 w-4 text-yellow-500 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {downloadProgress.expected - downloadProgress.actual} video{downloadProgress.expected - downloadProgress.actual !== 1 ? "s" : ""} failed to download (YouTube rate limiting)
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            {/* Partial download warning + retry */}
+            {downloadProgress?.partial && !downloadActive && canControl && (
+              <div className="flex items-center justify-between rounded-md border border-yellow-500/20 bg-yellow-500/5 px-3 py-2">
+                <span className="text-xs text-yellow-600 dark:text-yellow-400">
+                  {downloadProgress.actual}/{downloadProgress.expected} videos downloaded — some failed due to rate limiting
+                </span>
+                <CommandButton
+                  label="Retry"
+                  icon={RotateCcw}
+                  onClick={handleRetryDownload}
+                  disabled={!connected || downloadActive}
+                  disabledReason={downloadActive ? "Download in progress" : undefined}
+                />
+              </div>
+            )}
             {pendingVideos.length > 0 ? (
               <div className="space-y-1">
                 {pendingVideos.map((file, i) => (
