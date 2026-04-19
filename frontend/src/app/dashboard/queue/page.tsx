@@ -425,18 +425,27 @@ export default function QueuePage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            {/* Partial download warning + retry */}
-            {downloadProgress?.partial && !downloadActive && canControl && (
-              <div className="flex items-center justify-between rounded-md border border-yellow-500/20 bg-yellow-500/5 px-3 py-2">
+            {/* Partial download warning */}
+            {downloadProgress?.partial && !downloadActive && (
+              <div className="flex items-center rounded-md border border-yellow-500/20 bg-yellow-500/5 px-3 py-2">
                 <span className="text-xs text-yellow-600 dark:text-yellow-400">
                   {downloadProgress.actual}/{downloadProgress.expected} videos downloaded — some failed due to rate limiting
                 </span>
+              </div>
+            )}
+            {/* Retry button — always visible for admins */}
+            {canControl && (
+              <div className="flex justify-end">
                 <CommandButton
-                  label="Retry"
+                  label="Retry Downloads"
                   icon={RotateCcw}
                   onClick={handleRetryDownload}
-                  disabled={!connected || downloadActive}
-                  disabledReason={downloadActive ? "Download in progress" : undefined}
+                  disabled={!connected || downloadActive || !downloadProgress?.partial}
+                  disabledReason={
+                    downloadActive ? "Download in progress" :
+                    !downloadProgress?.partial ? "No failed downloads to retry" :
+                    undefined
+                  }
                 />
               </div>
             )}
